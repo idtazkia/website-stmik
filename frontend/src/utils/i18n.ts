@@ -25,6 +25,20 @@ export function t(locale: Locale, key: string): string {
   return value || key;
 }
 
+/** Ambil terjemahan berupa daftar (array string). Mengembalikan [] bila kunci tidak ada. */
+export function tList(locale: Locale, key: string): string[] {
+  const value = key
+    .split('.')
+    .reduce<unknown>(
+      (node, k) => (node as Record<string, unknown> | undefined)?.[k],
+      translations[locale]
+    );
+
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
 export function localizePath(locale: Locale, path: string): string {
   // Default locale (id) doesn't have prefix
   if (locale === 'id') {

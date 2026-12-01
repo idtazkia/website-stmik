@@ -1,0 +1,177 @@
+---
+/**
+ * Jendela detail satu jalur PMB (Reguler, Beasiswa, KIP-Kuliah, Marbot).
+ * Dibuka oleh tombol ber-atribut `data-pmb-open="<id>"` di AdmissionBanner.
+ * Memakai <dialog> bawaan browser: Esc menutup, fokus terkunci di dalam jendela.
+ */
+interface Props {
+  id: string;
+  title: string;
+  about: string;
+  points: string[];
+  quote: string;
+  /** Path SVG ikon (stroke, viewBox 24x24) */
+  icon: string;
+  accent: boolean;
+  pointsHeading: string;
+  closeLabel: string;
+  ctaLabel: string;
+  ctaHref: string;
+}
+
+const { id, title, about, points, quote, icon, accent, pointsHeading, closeLabel, ctaLabel, ctaHref } = Astro.props;
+const titleId = `${id}-title`;
+---
+
+<dialog
+  id={id}
+  aria-labelledby={titleId}
+  class="pmb-dialog m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl bg-white p-0 text-left text-gray-700 shadow-2xl"
+>
+  <div class:list={['flex items-center gap-4 px-6 py-5 text-white', accent ? 'bg-secondary-500' : 'bg-primary-500']}>
+    <span class="flex h-12 w-12 flex-none items-center justify-center rounded-xl bg-white/20" aria-hidden="true">
+      <svg class="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={icon} />
+      </svg>
+    </span>
+    <h3 id={titleId} class="flex-1 text-xl font-bold uppercase leading-tight md:text-2xl">{title}</h3>
+    <button
+      type="button"
+      data-pmb-close
+      class="flex h-10 w-10 flex-none items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+      aria-label={closeLabel}
+    >
+      <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
+    <p class="leading-relaxed">{about}</p>
+
+    {
+      points.length > 0 && (
+        <div>
+          <h4 class:list={['mb-3 font-semibold', accent ? 'text-secondary-600' : 'text-primary-600']}>{pointsHeading}</h4>
+          <ul class="space-y-2">
+            {points.map((point) => (
+              <li class="flex items-start gap-3">
+                <svg
+                  class:list={['mt-0.5 h-5 w-5 flex-none', accent ? 'text-secondary-500' : 'text-primary-500']}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                </svg>
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <blockquote
+      class:list={[
+        'rounded-r-lg border-l-4 py-3 pl-4 pr-3 italic',
+        accent ? 'border-secondary-500 bg-secondary-50 text-secondary-900' : 'border-primary-500 bg-primary-50 text-primary-900',
+      ]}
+    >
+      "{quote}"
+    </blockquote>
+  </div>
+
+  <div class="flex flex-col-reverse gap-3 border-t border-gray-100 px-6 py-4 sm:flex-row sm:justify-end">
+    <button
+      type="button"
+      data-pmb-close
+      class="rounded-lg border border-gray-300 px-5 py-2.5 font-medium text-gray-700 transition-colors hover:bg-gray-50"
+    >
+      {closeLabel}
+    </button>
+    <a
+      href={ctaHref}
+      class:list={[
+        'rounded-lg px-5 py-2.5 text-center font-semibold text-white transition-colors',
+        accent ? 'bg-secondary-500 hover:bg-secondary-600' : 'bg-primary-500 hover:bg-primary-600',
+      ]}
+    >
+      {ctaLabel}
+    </a>
+  </div>
+</dialog>
+
+<style>
+  .pmb-dialog::backdrop {
+    background: rgb(15 23 42 / 0.6);
+    backdrop-filter: blur(2px);
+  }
+  /* Hanya saat terbuka: tata letak kolom agar header & tombol tetap terlihat,
+     bagian isi saja yang di-scroll bila layar pendek. */
+  .pmb-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 2rem);
+    animation: pmb-dialog-in 0.25s ease-out;
+  }
+  .pmb-dialog[open]::backdrop {
+    animation: pmb-backdrop-in 0.25s ease-out;
+  }
+
+  @keyframes pmb-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pmb-backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pmb-dialog[open],
+    .pmb-dialog[open]::backdrop {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  // Script Astro hanya dimuat sekali walau komponen dipakai berkali-kali.
+  function lockScroll(locked: boolean): void {
+    document.documentElement.style.overflow = locked ? 'hidden' : '';
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-pmb-open]').forEach((button) => {
+    const dialog = document.getElementById(button.dataset.pmbOpen ?? '');
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    button.addEventListener('click', () => {
+      dialog.showModal();
+      lockScroll(true);
+    });
+  });
+
+  document.querySelectorAll<HTMLDialogElement>('dialog.pmb-dialog').forEach((dialog) => {
+    // Event 'close' berjalan asinkron: lepas kunci scroll hanya jika tak ada jendela lain terbuka.
+    dialog.addEventListener('close', () => {
+      if (!document.querySelector('dialog.pmb-dialog[open]')) lockScroll(false);
+    });
+    dialog.querySelectorAll('[data-pmb-close]').forEach((btn) => btn.addEventListener('click', () => dialog.close()));
+    // Klik di area gelap (backdrop) = klik pada elemen <dialog> itu sendiri.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+</script>

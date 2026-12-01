@@ -3,6 +3,7 @@ import MarketingLayout from '../layouts/MarketingLayout.astro';
 import Container from '../components/Container.astro';
 import Section from '../components/Section.astro';
 import Button from '../components/Button.astro';
+import AdmissionBanner from '../components/AdmissionBanner.astro';
 import { getLocaleFromUrl, t, localizePath } from '../utils/i18n';
 
 const locale = getLocaleFromUrl(Astro.url);
@@ -44,6 +45,9 @@ const localPath = (path: string) => localizePath(locale, path);
       </div>
     </Container>
   </Section>
+
+  <!-- Admission (PMB) Banner / Flyer -->
+  <AdmissionBanner />
 
   <!-- Features Section -->
   <Section background="white" spacing="xl">

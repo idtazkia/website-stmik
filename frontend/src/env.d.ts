@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly GOOGLE_CLIENT_SECRET: string;
   readonly BACKEND_URL: string;
   readonly APP_URL: string;
+  /** URL Web App Google Apps Script penerima formulir pendaftaran */
+  readonly PUBLIC_REGISTRATION_ENDPOINT?: string;
 }
 
 interface ImportMeta {

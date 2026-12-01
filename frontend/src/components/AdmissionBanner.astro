@@ -1,0 +1,282 @@
+---
+/**
+ * Banner / flyer Penerimaan Mahasiswa Baru (PMB).
+ * Ditempatkan tepat di bawah hero beranda agar langsung terlihat pengunjung.
+ * Konfigurasi gambar ada di `src/data/admissionBanner.ts`.
+ */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import Container from './Container.astro';
+import Button from './Button.astro';
+import PmbProgramDialog from './PmbProgramDialog.astro';
+import { admissionBanner } from '../data/admissionBanner';
+import { getLocaleFromUrl, t, tList, localizePath } from '../utils/i18n';
+
+const locale = getLocaleFromUrl(Astro.url);
+const translate = (key: string) => t(locale, key);
+const localPath = (path: string) => localizePath(locale, path);
+
+const { enabled, image, orientation, academicYear } = admissionBanner;
+
+// Dicek saat build: jika file flyer belum diunggah, tampilkan banner teks.
+const hasImage = image !== '' && existsSync(join(process.cwd(), 'public', image));
+const isLandscape = orientation === 'landscape';
+const isCentered = !hasImage || isLandscape;
+
+const title = translate('admission_banner.title').replace('{year}', academicYear);
+interface Pathway {
+  key: string;
+  /** Path SVG ikon (stroke, viewBox 24x24) */
+  icon: string;
+  accent: boolean;
+}
+
+// Jalur penerimaan; teks ada di `admission_banner.path_<key>_title|desc`.
+const PATHWAYS: Pathway[] = [
+  {
+    key: 'reguler',
+    icon: 'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.42A12 12 0 0118.66 17 11.95 11.95 0 0012 20a11.95 11.95 0 00-6.66-3 12 12 0 01.5-6.42L12 14zm-4 6v-7.5l4-2.22',
+    accent: false,
+  },
+  {
+    key: 'beasiswa',
+    icon: 'M8 21h8m-4-4v4m-5-17h10v5a5 5 0 01-10 0V4zm10 1h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3',
+    accent: true,
+  },
+  {
+    key: 'kip',
+    icon: 'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 3h18M7 15h4',
+    accent: false,
+  },
+  {
+    key: 'marbot',
+    icon: 'M12 3c-2 2-5 3-5 7h10c0-4-3-5-5-7zM4 21V9m0 0l1-3 1 3M4 9h2v12M3 21h18M7 10v11m10-11v11m1-12h2v12m-2-12l1-3 1 3M10 21v-4a2 2 0 014 0v4',
+    accent: true,
+  },
+];
+---
+
+{
+  enabled && (
+    <section id="pmb" class="relative scroll-mt-28 overflow-hidden bg-primary-500 py-12 md:py-16" aria-labelledby="pmb-title">
+      <div class="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-secondary-500/20" aria-hidden="true" />
+      <div class="pointer-events-none absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-white/5" aria-hidden="true" />
+
+      <Container>
+        <div
+          class:list={[
+            'relative grid items-center gap-8 md:gap-12',
+            isCentered ? 'grid-cols-1' : 'md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
+          ]}
+        >
+          {hasImage && (
+            <a
+              href={image}
+              target="_blank"
+              rel="noopener"
+              class:list={[
+                'group block overflow-hidden rounded-xl bg-white shadow-2xl ring-4 ring-white/20 transition-transform hover:-translate-y-1',
+                isLandscape ? 'w-full' : 'mx-auto w-full max-w-xs sm:max-w-sm',
+              ]}
+              aria-label={translate('admission_banner.view_flyer')}
+            >
+              <img
+                src={image}
+                alt={title}
+                class="h-auto w-full transition-transform duration-500 group-hover:scale-[1.02]"
+                loading="eager"
+                decoding="async"
+              />
+            </a>
+          )}
+
+          <div class:list={['space-y-6 text-white', isCentered && 'mx-auto max-w-6xl text-center']}>
+            <span class="inline-flex items-center gap-2 rounded-full bg-secondary-500 px-4 py-1.5 text-sm font-semibold uppercase tracking-wide">
+              <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
+              </span>
+              {translate('admission_banner.badge')}
+            </span>
+
+            <h2 id="pmb-title" class="text-3xl font-bold leading-tight md:text-4xl lg:text-5xl">
+              {title}
+            </h2>
+
+            <p class:list={['text-lg text-primary-100 md:text-xl', isCentered && 'mx-auto max-w-3xl']}>
+              {translate('admission_banner.subtitle')}
+            </p>
+
+            <ul class:list={['grid gap-4 text-left', isCentered ? 'sm:grid-cols-2 lg:grid-cols-4' : 'grid-cols-1']}>
+              {PATHWAYS.map((path, index) => (
+                <li
+                  style={`--pmb-delay: ${index}`}
+                  class:list={[
+                    'pmb-card relative flex h-full cursor-pointer flex-col rounded-xl bg-white p-5 text-gray-700 shadow-lg ring-1 ring-black/5',
+                    path.accent ? 'border-b-4 border-secondary-500' : 'border-b-4 border-primary-500',
+                  ]}
+                >
+                  <div class="mb-3 flex items-center gap-3">
+                    <span
+                      class:list={[
+                        'pmb-card-icon flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white',
+                        path.accent ? 'bg-secondary-500' : 'bg-primary-500',
+                      ]}
+                      aria-hidden="true"
+                    >
+                      <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={path.icon} />
+                      </svg>
+                    </span>
+                    <h3 class:list={['text-lg font-bold uppercase leading-tight', path.accent ? 'text-secondary-600' : 'text-primary-600']}>
+                      {translate(`admission_banner.path_${path.key}_title`)}
+                    </h3>
+                  </div>
+                  <p class="flex-1 text-sm leading-relaxed md:text-base">
+                    {translate(`admission_banner.path_${path.key}_desc`)}
+                  </p>
+                  {/* Tombol diperluas ke seluruh kartu (after:inset-0) agar seluruh kartu bisa diklik */}
+                  <button
+                    type="button"
+                    data-pmb-open={`pmb-detail-${path.key}`}
+                    aria-haspopup="dialog"
+                    class:list={[
+                      'mt-4 inline-flex items-center gap-1 self-start text-sm font-semibold after:absolute after:inset-0 after:rounded-xl after:content-[""] focus:outline-none focus-visible:after:ring-4 focus-visible:after:ring-secondary-400',
+                      path.accent ? 'text-secondary-600' : 'text-primary-600',
+                    ]}
+                  >
+                    {translate('admission_banner.more')}
+                    <span class="sr-only">: {translate(`admission_banner.path_${path.key}_title`)}</span>
+                    <svg class="pmb-more-arrow h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {PATHWAYS.map((path) => (
+              <PmbProgramDialog
+                id={`pmb-detail-${path.key}`}
+                title={translate(`admission_banner.path_${path.key}_title`)}
+                about={translate(`admission_banner.path_${path.key}_about`)}
+                points={tList(locale, `admission_banner.path_${path.key}_points`)}
+                quote={translate(`admission_banner.path_${path.key}_quote`)}
+                icon={path.icon}
+                accent={path.accent}
+                pointsHeading={translate('admission_banner.points_heading')}
+                closeLabel={translate('admission_banner.close')}
+                ctaLabel={translate('button.apply_now')}
+                ctaHref={localPath('/register')}
+              />
+            ))}
+
+            <div class:list={['flex flex-col gap-4 sm:flex-row', isCentered && 'justify-center']}>
+              <Button href={localPath('/register')} variant="secondary" size="lg">
+                {translate('button.apply_now')}
+              </Button>
+              <a
+                href={localPath('/admissions')}
+                class="inline-flex items-center justify-center rounded-lg border-2 border-white px-8 py-4 text-lg font-semibold text-white transition-colors hover:bg-white hover:text-primary-600 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-primary-500"
+              >
+                {translate('admission_banner.cta_info')}
+              </a>
+            </div>
+          </div>
+        </div>
+      </Container>
+    </section>
+  )
+}
+
+<style>
+  /* Kartu jalur PMB: muncul bertahap saat terlihat, ikon melayang, terangkat saat hover.
+     Status tersembunyi hanya berlaku jika JS aktif (kelas .pmb-anim), agar kartu tetap
+     terlihat bila JS mati. */
+  .pmb-card {
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out,
+      box-shadow 0.3s ease;
+    transition-delay: calc(var(--pmb-delay) * 0.18s);
+  }
+  :global(.pmb-anim) .pmb-card:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(32px) scale(0.97);
+  }
+  .pmb-card.is-visible:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 35px -10px rgb(0 0 0 / 0.35);
+    transition-delay: 0s;
+  }
+  .pmb-card.is-visible .pmb-card-icon {
+    animation: pmb-icon-float 3s ease-in-out infinite;
+    animation-delay: calc(var(--pmb-delay) * 0.4s + 0.8s);
+  }
+  .pmb-card:hover .pmb-card-icon {
+    animation: pmb-icon-pop 0.5s ease-out;
+  }
+
+  .pmb-more-arrow {
+    transition: transform 0.2s ease;
+  }
+  .pmb-card:hover .pmb-more-arrow {
+    transform: translateX(4px);
+  }
+
+  @keyframes pmb-icon-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes pmb-icon-pop {
+    0% {
+      transform: scale(1) rotate(0);
+    }
+    40% {
+      transform: scale(1.18) rotate(-8deg);
+    }
+    100% {
+      transform: scale(1) rotate(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pmb-card,
+    .pmb-card-icon {
+      animation: none !important;
+      transition: none !important;
+    }
+    :global(.pmb-anim) .pmb-card:not(.is-visible) {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const VISIBLE_THRESHOLD = 0.2;
+  const section = document.getElementById('pmb');
+  const cards = section?.querySelectorAll('.pmb-card') ?? [];
+
+  if (section && cards.length > 0 && 'IntersectionObserver' in window) {
+    section.classList.add('pmb-anim');
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: VISIBLE_THRESHOLD },
+    );
+    cards.forEach((card) => observer.observe(card));
+  } else {
+    cards.forEach((card) => card.classList.add('is-visible'));
+  }
+</script>
