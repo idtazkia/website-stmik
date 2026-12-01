@@ -599,6 +599,14 @@
     "cta_contact": "Contact Us",
     "wa_msg_title": "STMIK Tazkia New Student Registration",
     "success_wa_title": "Registration Data Ready to Send!",
-    "success_wa_message": "Please press send on the message in the WhatsApp window that has opened to complete your registration."
+    "success_wa_message": "Please press send on the message in the WhatsApp window that has opened to complete your registration.",
+    "error_check_fields": "Please check:",
+    "error_required": "This field is required.",
+    "error_nik": "NIK must be 16 digits (as on your ID/Family Card).",
+    "error_nisn": "NISN must be 10 digits.",
+    "error_hp": "Phone number must start with 08, 10–15 digits. Example: 081234567890.",
+    "error_email": "Invalid email format. Example: name@gmail.com",
+    "error_rt_rw": "Numbers only, up to 3 digits.",
+    "error_kode_pos": "Postal code must be 5 digits."
   }
 }

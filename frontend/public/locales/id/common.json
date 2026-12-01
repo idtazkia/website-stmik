@@ -599,6 +599,14 @@
     "cta_contact": "Hubungi Kami",
     "wa_msg_title": "Pendaftaran Mahasiswa Baru STMIK Tazkia",
     "success_wa_title": "Data Pendaftaran Siap Dikirim!",
-    "success_wa_message": "Silakan tekan kirim pada pesan di jendela WhatsApp yang telah terbuka untuk menyelesaikan pendaftaran Anda."
+    "success_wa_message": "Silakan tekan kirim pada pesan di jendela WhatsApp yang telah terbuka untuk menyelesaikan pendaftaran Anda.",
+    "error_check_fields": "Periksa kolom:",
+    "error_required": "Kolom ini wajib diisi.",
+    "error_nik": "NIK harus 16 digit angka (sesuai KTP/KK).",
+    "error_nisn": "NISN harus 10 digit angka.",
+    "error_hp": "Nomor HP diawali 08, 10–15 digit. Contoh: 081234567890.",
+    "error_email": "Format email belum benar. Contoh: nama@gmail.com",
+    "error_rt_rw": "Isi dengan angka, maksimal 3 digit.",
+    "error_kode_pos": "Kode pos harus 5 digit angka."
   }
 }

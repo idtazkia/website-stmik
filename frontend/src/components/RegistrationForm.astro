@@ -30,6 +30,10 @@ interface Field {
   maxlength?: number;
   autocomplete?: string;
   hintKey?: string;
+  /** Pembersihan otomatis: digits = buang selain angka; phone = angka + awalan 62 jadi 0 */
+  normalize?: 'digits' | 'phone';
+  /** Kunci pesan bila format tidak sesuai */
+  errorKey?: string;
 }
 
 interface FieldGroup {
@@ -71,14 +75,16 @@ const groups: FieldGroup[] = [
     titleKey: 'register.section_address',
     fields: [
       { name: 'kewarganegaraan', type: 'select', required: true, width: 'half', options: CITIZENSHIP_OPTIONS },
-      { name: 'nik', type: 'text', required: true, width: 'half', pattern: '\\d{16}', inputmode: 'numeric', maxlength: 16, hintKey: 'register.hint_nik' },
-      { name: 'nisn', type: 'text', required: true, width: 'half', pattern: '\\d{10}', inputmode: 'numeric', maxlength: 10, hintKey: 'register.hint_nisn' },
-      { name: 'email', type: 'email', required: true, width: 'half', maxlength: 100, autocomplete: 'email' },
-      { name: 'hp', type: 'tel', required: true, width: 'half', pattern: '08\\d{8,13}', inputmode: 'tel', maxlength: 15, autocomplete: 'tel', hintKey: 'register.hint_hp' },
+      // maxlength sengaja longgar: spasi/strip dibuang otomatis, panjang dicek lewat pattern.
+      { name: 'nik', type: 'text', required: true, width: 'half', pattern: '\\d{16}', inputmode: 'numeric', maxlength: 30, hintKey: 'register.hint_nik', normalize: 'digits', errorKey: 'register.error_nik' },
+      { name: 'nisn', type: 'text', required: true, width: 'half', pattern: '\\d{10}', inputmode: 'numeric', maxlength: 20, hintKey: 'register.hint_nisn', normalize: 'digits', errorKey: 'register.error_nisn' },
+      // pattern mewajibkan domain bertitik (browser menerima "nama@gmail"; Apps Script menolaknya)
+      { name: 'email', type: 'email', required: true, width: 'half', pattern: '[^@\\s]+@[^@\\s]+\\.[^@\\s]+', maxlength: 100, autocomplete: 'email', errorKey: 'register.error_email' },
+      { name: 'hp', type: 'tel', required: true, width: 'half', pattern: '08\\d{8,13}', inputmode: 'tel', maxlength: 25, autocomplete: 'tel', hintKey: 'register.hint_hp', normalize: 'phone', errorKey: 'register.error_hp' },
       { name: 'jalan', type: 'text', required: false, width: 'half', maxlength: 200, autocomplete: 'address-line1' },
-      { name: 'rt', type: 'text', required: false, width: 'small', pattern: '\\d{1,3}', inputmode: 'numeric', maxlength: 3 },
-      { name: 'rw', type: 'text', required: false, width: 'small', pattern: '\\d{1,3}', inputmode: 'numeric', maxlength: 3 },
-      { name: 'kode_pos', type: 'text', required: false, width: 'small', pattern: '\\d{5}', inputmode: 'numeric', maxlength: 5, autocomplete: 'postal-code' },
+      { name: 'rt', type: 'text', required: false, width: 'small', pattern: '\\d{1,3}', inputmode: 'numeric', maxlength: 10, normalize: 'digits', errorKey: 'register.error_rt_rw' },
+      { name: 'rw', type: 'text', required: false, width: 'small', pattern: '\\d{1,3}', inputmode: 'numeric', maxlength: 10, normalize: 'digits', errorKey: 'register.error_rt_rw' },
+      { name: 'kode_pos', type: 'text', required: false, width: 'small', pattern: '\\d{5}', inputmode: 'numeric', maxlength: 10, autocomplete: 'postal-code', normalize: 'digits', errorKey: 'register.error_kode_pos' },
       { name: 'kelurahan', type: 'text', required: true, width: 'half', maxlength: 100 },
       { name: 'kecamatan', type: 'text', required: true, width: 'half', maxlength: 100 },
     ],
@@ -100,6 +106,7 @@ const INPUT_CLASS =
   data-endpoint={endpoint}
   data-msg-sending={translate('register.form_sending')}
   data-msg-invalid={translate('register.error_invalid')}
+  data-msg-check-fields={translate('register.error_check_fields')}
   data-msg-server={translate('register.error_server')}
   data-wa-number={whatsappNumber}
   data-wa-title={translate('register.wa_msg_title')}
@@ -123,7 +130,14 @@ const INPUT_CLASS =
                 {field.required && <span class="text-red-500"> *</span>}
               </label>
               {field.type === 'select' ? (
-                <select id={`f-${field.name}`} name={field.name} required={field.required} class={INPUT_CLASS}>
+                <select
+                  id={`f-${field.name}`}
+                  name={field.name}
+                  required={field.required}
+                  aria-describedby={`e-${field.name}`}
+                  data-msg-required={translate('register.error_required')}
+                  class={INPUT_CLASS}
+                >
                   <option value="">{translate('register.opt_select')}</option>
                   {field.options?.map((opt) => (
                     <option value={opt.value}>{translate(opt.labelKey)}</option>
@@ -139,7 +153,10 @@ const INPUT_CLASS =
                   inputmode={field.inputmode}
                   maxlength={field.maxlength}
                   autocomplete={field.autocomplete}
-                  aria-describedby={field.hintKey ? `h-${field.name}` : undefined}
+                  aria-describedby={[field.hintKey && `h-${field.name}`, `e-${field.name}`].filter(Boolean).join(' ')}
+                  data-normalize={field.normalize}
+                  data-msg-required={translate('register.error_required')}
+                  data-msg-format={field.errorKey ? translate(field.errorKey) : undefined}
                   class={INPUT_CLASS}
                 />
               )}
@@ -148,6 +165,7 @@ const INPUT_CLASS =
                   {translate(field.hintKey)}
                 </p>
               )}
+              <p id={`e-${field.name}`} class="field-error mt-1 hidden text-sm font-medium text-red-600"></p>
             </div>
           ))}
         </div>
@@ -275,14 +293,93 @@ const INPUT_CLASS =
     showSuccess(target);
   }
 
+  type FormField = HTMLInputElement | HTMLSelectElement;
+  const INVALID_CLASSES = ['border-red-500', 'bg-red-50'];
+
+  function fieldsOf(target: HTMLFormElement): FormField[] {
+    return Array.from(target.querySelectorAll<FormField>('input[name]:not([name="website"]), select[name]'));
+  }
+
+  function fieldLabel(target: HTMLFormElement, field: FormField): string {
+    return target.querySelector(`label[for="${field.id}"]`)?.textContent?.replace('*', '').trim() ?? field.name;
+  }
+
+  /** Rapikan isian umum: "3201 0000 ...", "0851-2312-3119", "+62 851 ..." */
+  function normalizeValue(value: string, mode: string | undefined): string {
+    const trimmed = value.trim();
+    if (mode === 'digits') return trimmed.replace(/\D/g, '');
+    if (mode === 'phone') {
+      const digits = trimmed.replace(/\D/g, '');
+      if (digits.startsWith('62')) return `0${digits.slice(2)}`;
+      if (digits.startsWith('8')) return `0${digits}`;
+      return digits;
+    }
+    return trimmed;
+  }
+
+  function normalizeAll(target: HTMLFormElement): void {
+    fieldsOf(target).forEach((field) => {
+      if (field instanceof HTMLInputElement && field.type !== 'date') {
+        field.value = normalizeValue(field.value, field.dataset.normalize);
+      }
+    });
+  }
+
+  function setFieldError(field: FormField, message: string): void {
+    const errorEl = document.getElementById(`e-${field.name}`);
+    const invalid = message !== '';
+    field.setAttribute('aria-invalid', String(invalid));
+    INVALID_CLASSES.forEach((cls) => field.classList.toggle(cls, invalid));
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.classList.toggle('hidden', !invalid);
+    }
+  }
+
+  function errorMessageFor(field: FormField): string {
+    if (field.validity.valid) return '';
+    if (field.validity.valueMissing) return field.dataset.msgRequired ?? '';
+    return field.dataset.msgFormat ?? field.validationMessage;
+  }
+
+  /** Tandai setiap kolom yang salah dan kembalikan daftarnya (urut sesuai tampilan). */
+  function validateForm(target: HTMLFormElement): FormField[] {
+    return fieldsOf(target).filter((field) => {
+      const message = errorMessageFor(field);
+      setFieldError(field, message);
+      return message !== '';
+    });
+  }
+
+  // Hapus tanda merah begitu kolom diperbaiki; rapikan format saat kolom ditinggalkan.
+  if (form) {
+    fieldsOf(form).forEach((field) => {
+      const recheck = (): void => {
+        if (field.getAttribute('aria-invalid') === 'true') setFieldError(field, errorMessageFor(field));
+      };
+      field.addEventListener('input', recheck);
+      field.addEventListener('change', recheck);
+      field.addEventListener('blur', () => {
+        if (field instanceof HTMLInputElement && field.type !== 'date' && field.dataset.normalize) {
+          field.value = normalizeValue(field.value, field.dataset.normalize);
+          recheck();
+        }
+      });
+    });
+  }
+
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     errorBox?.classList.add('hidden');
     const d = form.dataset;
 
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      showError(d.msgInvalid ?? '');
+    normalizeAll(form);
+    const invalidFields = validateForm(form);
+    if (invalidFields.length > 0) {
+      const names = invalidFields.map((field) => fieldLabel(form, field)).join(', ');
+      showError(`${d.msgInvalid ?? ''} ${d.msgCheckFields ?? ''} ${names}.`);
+      invalidFields[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      invalidFields[0].focus({ preventScroll: true });
       return;
     }
     // Cadangan: selama URL Apps Script belum dipasang, kirim lewat WhatsApp panitia.
